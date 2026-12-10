@@ -16,6 +16,7 @@ import "../src/modules/notifications/notification.model.js";
 import "../src/modules/admin/activity.model.js";
 import "../src/modules/storage/storageSettings.model.js";
 import "../src/modules/common/counter.model.js";
+import "../src/middlewares/idempotency.store.js";
 
 try {
   await connectDB();

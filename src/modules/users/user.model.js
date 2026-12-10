@@ -1,4 +1,6 @@
 import mongoose from "../../config/mongoose.js";
+import { clearAuthCache, clearScopeCache } from "../../utils/caches.js";
+import { invalidateOnWrite } from "../../utils/cacheInvalidation.js";
 import { ROLE_VALUES, ROLES, USER_STATUS, USER_STATUS_VALUES } from "../../config/constants.js";
 
 const { Schema } = mongoose;
@@ -94,5 +96,10 @@ const userSchema = new Schema(
 userSchema.index({ role: 1, status: 1 });
 userSchema.index({ "profile.username": 1 }, { unique: true, sparse: true });
 userSchema.index({ name: "text", email: "text" });
+
+invalidateOnWrite(userSchema, () => {
+  clearAuthCache();
+  clearScopeCache();
+});
 
 export const User = mongoose.model("User", userSchema);

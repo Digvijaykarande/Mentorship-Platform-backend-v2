@@ -7,10 +7,14 @@ import { logger } from "./utils/logger.js";
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 async function main() {
-  await connectDB();
-
+  // Start answering requests immediately (health checks, Render's port scan) and connect to MongoDB
+  // in parallel. Database calls made in the first moments simply wait for the connection.
   const server = http.createServer(createApp());
-  server.listen(env.PORT, () => logger.info(`API listening on :${env.PORT} (${env.NODE_ENV})`));
+  // Render's proxy keeps connections open longer than Node's 5 s default, which causes random 502s.
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+  await new Promise((resolve) => server.listen(env.PORT, resolve));
+  logger.info(`API listening on :${env.PORT} (${env.NODE_ENV})`);
 
   let shuttingDown = false;
   const shutdown = async (reason, exitCode = 0) => {
@@ -24,6 +28,11 @@ async function main() {
       process.exit(exitCode);
     });
   };
+
+  connectDB().catch((err) => {
+    logger.fatal({ err }, "Could not connect to MongoDB");
+    shutdown("mongodbUnavailable", 1);
+  });
 
   process.on("SIGTERM", () => shutdown("SIGTERM"));
   process.on("SIGINT", () => shutdown("SIGINT"));

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { ROLES } from "../../config/constants.js";
 import { authenticate, authorize } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
+import { idempotent } from "../../middlewares/idempotency.js";
 import * as c from "./feedback.controller.js";
 import {
   feedbackParams,
@@ -22,7 +23,7 @@ router.use(authenticate);
 
 router.get("/", anyone, validate({ query: listFeedbackQuery }), c.list);
 router.post("/", staff, validate({ body: giveFeedbackBody }), c.give);
-router.post("/request", intern, validate({ body: requestFeedbackBody }), c.request);
+router.post("/request", intern, validate({ body: requestFeedbackBody }), idempotent, c.request);
 router.get("/:id", anyone, validate({ params: feedbackParams }), c.get);
 router.post("/:id/respond", staff, validate({ params: feedbackParams, body: respondBody }), c.respond);
 router.patch("/:id/status", anyone, validate({ params: feedbackParams, body: statusBody }), c.setStatus);

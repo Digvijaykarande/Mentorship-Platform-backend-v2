@@ -1,4 +1,6 @@
 import mongoose from "../../config/mongoose.js";
+import { clearScopeCache } from "../../utils/caches.js";
+import { invalidateOnWrite } from "../../utils/cacheInvalidation.js";
 import {
   PRIORITY,
   PRIORITY_VALUES,
@@ -67,7 +69,10 @@ const taskSchema = new Schema(
 
 taskSchema.index({ assignees: 1, status: 1 });
 taskSchema.index({ project: 1, status: 1 });
+taskSchema.index({ createdBy: 1 }); // mentor scope: tasks they created
 taskSchema.index({ dueDate: 1, status: 1 });
 taskSchema.index({ title: "text" });
+
+invalidateOnWrite(taskSchema, clearScopeCache);
 
 export const Task = mongoose.model("Task", taskSchema);

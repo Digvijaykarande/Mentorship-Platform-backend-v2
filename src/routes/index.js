@@ -10,20 +10,11 @@ import notificationRoutes from "../modules/notifications/notification.routes.js"
 import adminRoutes from "../modules/admin/admin.routes.js";
 import uploadRoutes from "../modules/uploads/upload.routes.js";
 import storageRoutes from "../modules/storage/storage.routes.js";
+import workspaceRoutes from "../modules/workspace/workspace.routes.js";
 
 const router = Router();
 
-// Liveness: the process is up.
-router.get("/health", (_req, res) =>
-  res.json({
-    success: true,
-    data: {
-      status: "ok",
-      uptime: Math.round(process.uptime()),
-      timestamp: new Date().toISOString(),
-    },
-  }),
-);
+// Liveness lives in app.js (/healthz and /api/health) so it bypasses the rate limiter.
 
 // Readiness: the process can serve traffic (database reachable).
 router.get("/health/ready", (_req, res) => {
@@ -35,6 +26,7 @@ router.get("/health/ready", (_req, res) => {
 });
 
 router.use("/auth", authRoutes);
+router.use("/workspace", workspaceRoutes);
 router.use("/users", userRoutes);
 router.use("/projects", projectRoutes);
 router.use("/tasks", taskRoutes);

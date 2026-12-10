@@ -43,6 +43,17 @@ export async function toggleRead(user, id) {
   return serializeNotification(item);
 }
 
+/** Sets read/unread explicitly, so repeating the request (offline sync retries) gives the same result. */
+export async function setRead(user, id, unread) {
+  const item = await Notification.findOneAndUpdate(
+    { _id: id, user: user._id },
+    { $set: { unread } },
+    { returnDocument: "after" },
+  ).lean();
+  if (!item) throw ApiError.notFound("Notification not found");
+  return serializeNotification(item);
+}
+
 export const markAllRead = (user) =>
   Notification.updateMany({ user: user._id, unread: true }, { $set: { unread: false } });
 

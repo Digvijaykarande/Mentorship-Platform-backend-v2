@@ -2,11 +2,27 @@ import { ApiError } from "../utils/ApiError.js";
 import { ROLES } from "../config/constants.js";
 import { User } from "../modules/users/user.model.js";
 import { verifyAccessToken } from "../modules/auth/tokens.js";
+import { authUserCache } from "../utils/caches.js";
+
+// Fields the schema hides by default; hydrating without them keeps `save()` from demanding them.
+const HIDDEN_FIELDS = { passwordHash: 0, failedLoginAttempts: 0, lockUntil: 0 };
+
+/** The user for a token, from a short in-memory cache (cleared on every user write) or the database. */
+async function loadUser(id) {
+  const key = String(id);
+  let raw = authUserCache.get(key);
+  if (!raw) {
+    raw = await User.findById(id).lean();
+    if (!raw) return null;
+    authUserCache.set(key, raw);
+  }
+  return User.hydrate(raw, HIDDEN_FIELDS); // a fresh document per request, never shared
+}
 
 /**
  * Requires a valid access token ("Authorization: Bearer <jwt>") and loads the user.
- * The user is re-read on every request so disabling an account or changing a password takes
- * effect immediately instead of waiting for the access token to expire.
+ * The user comes from a 30 s in-memory cache that is cleared whenever any user changes, so disabling
+ * an account or changing a password still takes effect immediately instead of waiting for the token to expire.
  */
 export async function authenticate(req, _res, next) {
   const header = req.get("authorization") || "";
@@ -24,7 +40,7 @@ export async function authenticate(req, _res, next) {
     throw ApiError.unauthorized("Invalid token", { code: "INVALID_TOKEN" });
   }
 
-  const user = await User.findById(payload.sub);
+  const user = await loadUser(payload.sub);
   if (!user || !user.isActive)
     throw ApiError.unauthorized("Account not available", { code: "ACCOUNT_UNAVAILABLE" });
 

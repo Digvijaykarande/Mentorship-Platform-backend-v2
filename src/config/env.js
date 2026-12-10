@@ -56,6 +56,10 @@ const schema = z.object({
   STORAGE_QUOTA_INTERN_MB: z.coerce.number().positive().default(5120),
   STORAGE_QUOTA_MENTOR_MB: z.coerce.number().positive().default(10240),
 
+  // In-memory caches (milliseconds, 0 turns a cache off). Writes through this server clear them immediately.
+  AUTH_CACHE_TTL_MS: z.coerce.number().int().min(0).default(30_000),
+  SCOPE_CACHE_TTL_MS: z.coerce.number().int().min(0).default(20_000),
+
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 

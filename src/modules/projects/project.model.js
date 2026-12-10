@@ -1,4 +1,6 @@
 import mongoose from "../../config/mongoose.js";
+import { clearScopeCache } from "../../utils/caches.js";
+import { invalidateOnWrite } from "../../utils/cacheInvalidation.js";
 import {
   PRIORITY,
   PRIORITY_VALUES,
@@ -107,6 +109,12 @@ const projectSchema = new Schema(
 );
 
 projectSchema.index({ status: 1, dueDate: 1 });
+// Used by the role scope filters (mentor / creator / assigned intern).
+
+projectSchema.index({ createdBy: 1 });
+
 projectSchema.index({ name: "text", description: "text", tags: "text" });
+
+invalidateOnWrite(projectSchema, clearScopeCache);
 
 export const Project = mongoose.model("Project", projectSchema);

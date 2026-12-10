@@ -16,7 +16,7 @@ const activitySchema = new Schema(
   { timestamps: { createdAt: true, updatedAt: false } },
 );
 
-activitySchema.index({ createdAt: -1 });
+// The TTL index below also serves "newest first" reads, so no second createdAt index is needed.
 activitySchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 180 });
 
 export const Activity = mongoose.model("Activity", activitySchema);

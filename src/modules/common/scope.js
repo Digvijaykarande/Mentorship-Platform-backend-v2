@@ -9,9 +9,15 @@ import { ROLES } from "../../config/constants.js";
 import { User } from "../users/user.model.js";
 import { Task } from "../tasks/task.model.js";
 import { Project } from "../projects/project.model.js";
+import { scopeIdsCache } from "../../utils/caches.js";
 
 /** Intern ids a mentor is responsible for (assigned directly, or via their tasks/projects). */
-export async function mentorInternIds(mentorId) {
+export function mentorInternIds(mentorId) {
+  // One lookup per mentor at a time: a dashboard load asks for this a dozen times in parallel.
+  return scopeIdsCache.wrap(String(mentorId), () => loadMentorInternIds(mentorId));
+}
+
+async function loadMentorInternIds(mentorId) {
   const [direct, viaTasks, viaProjects] = await Promise.all([
     User.find({ role: ROLES.INTERN, mentor: mentorId }).distinct("_id"),
     Task.find({ createdBy: mentorId }).distinct("assignees"),

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { ROLES } from "../../config/constants.js";
 import { authenticate, authorize } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
+import { idempotent } from "../../middlewares/idempotency.js";
 import * as c from "./task.controller.js";
 import {
   createTaskBody,
@@ -33,6 +34,7 @@ router.post(
   "/:id/steps/:stepId/complete",
   authorize(ROLES.INTERN),
   validate({ params: stepParams }),
+  idempotent, // the offline queue may send this twice
   c.completeStep,
 );
 router.post(
